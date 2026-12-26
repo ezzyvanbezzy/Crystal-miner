@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crystal Miner — Subterranean Tactical Puzzle</title>
+<style>
+  :root {
+    --bg: #0f121d;
+    --panel: #191e30;
+    --panel-alt: #222942;
+    --border: #323c5e;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --emerald: #10b981;
+    --danger: #f43f5e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body {
+    margin: 0; background: radial-gradient(circle at top, #182038 0%, var(--bg) 70%);
+    color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 100%; max-width: 1060px; padding: 14px 20px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    background: rgba(25, 30, 48, 0.92); border-bottom: 2px solid var(--border);
+    backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.35rem; color: var(--accent); letter-spacing: 0.5px; }
+  button {
+    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #2d3759; border-color: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button.primary { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #081226; border: none; }
+  button.primary:hover { filter: brightness(1.1); }
+  button.active { background: var(--gold); color: #111827; border-color: var(--gold); }
+  button.success { background: var(--emerald); color: #052e16; border: none; }
+  button.danger { background: var(--danger); color: #fff; border: none; }
+
+  .screen { display: none; width: 100%; max-width: 1060px; padding: 20px; }
+  .screen.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .hero-banner {
+    background: linear-gradient(135deg, #1e2642 0%, #14192b 100%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 24px; text-align: center;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  }
+  .hero-banner h1 { margin: 0 0 8px; font-size: 2rem; color: var(--accent); }
+  .hero-banner p { margin: 0 0 18px; color: var(--muted); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; }
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px; margin-top: 20px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+  }
+  .card h3 { margin: 0 0 8px; color: #e2e8f0; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .wardrobe-box {
+    display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: center;
+    background: rgba(15, 18, 29, 0.6); padding: 12px 18px; border-radius: 10px; margin-top: 14px;
+  }
+  .char-preview { display: flex; align-items: center; gap: 8px; }
+  select, input[type="text"], input[type="number"] {
+    background: #0f121d; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 0.9rem;
+  }
+
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+    background: var(--panel); border: 1px solid var(--border); padding: 12px 16px;
+    border-radius: 10px; margin-bottom: 16px;
+  }
+  .hud-stats { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 700; align-items: center; }
+  .stat-pill { background: #0f121d; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border); }
+
+  .boards-wrap { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  .board-col { display: flex; flex-direction: column; align-items: center; }
+  .board-label { font-weight: 700; margin-bottom: 6px; color: var(--accent); font-size: 0.95rem; }
+
+  .grid {
+    display: grid; gap: 3px; background: #090b12; padding: 8px;
+    border-radius: 10px; border: 2px solid var(--border); user-select: none;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+  }
+  .cell {
+    width: 50px; height: 50px; border-radius: 6px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: #1a2033; transition: background 0.12s;
+  }
+  .cell.clickable { cursor: pointer; }
+  .cell.clickable:hover { outline: 2px solid rgba(56, 189, 248, 0.5); }
+  .cell.wall { background: #333c57; box-shadow: inset 0 2px 0 #475375; }
+  .cell.dirt { background: #6e472b; box-shadow: inset 0 2px 0 #8c5c39; }
+  .cell.basalt { background: #262936; border: 1px solid #4b5563; }
+  .cell.lava { background: linear-gradient(135deg, #dc2626, #991b1b); }
+  .cell.exit { background: #064e3b; border: 2px solid var(--emerald); }
+  .cell.gate { background: #1e3a8a; border: 1px solid #60a5fa; }
+  .cell.cgate { background: #581c87; border: 1px solid #c084fc; }
+  .cell.door { background: #7f1d1d; border: 2px dashed #fca5a5; }
+  .cell.door.open { background: #1e293b; border: 1px dashed #475569; opacity: 0.45; }
+  .cell.plate { background: #334155; }
+  .cell.hint { outline: 3px solid var(--gold); z-index: 6; animation: pulseHint 0.75s infinite alternate; }
+  @keyframes pulseHint { from { transform: scale(0.93); } to { transform: scale(1.06); } }
+
+  .cell-tag {
+    position: absolute; bottom: 2px; right: 3px; font-size: 0.68rem; font-weight: 800;
+    background: rgba(9, 11, 18, 0.85); color: #fff; padding: 1px 4px; border-radius: 4px;
+  }
+  .status-banner {
+    margin-top: 14px; text-align: center; font-weight: 700; font-size: 1.05rem;
+    color: var(--gold); min-height: 28px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .legend-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+    margin-top: 14px; font-size: 0.82rem; color: var(--muted);
+  }
+  .mobile-pad {
+    display: none; margin-top: 16px; gap: 8px; justify-content: center; align-items: center;
+  }
+  @media (max-width: 700px) {
+    .cell { width: 40px; height: 40px; }
+    .mobile-pad { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span id="header-logo"></span>
+    <span>CRYSTAL MINER</span>
+  </div>
+  <div class="btn-row">
+    <button id="btn-sfx" onclick="toggleAudio('sfx')">SFX: ON</button>
+    <button id="btn-bgm" onclick="toggleAudio('bgm')">Music: OFF</button>
+    <button onclick="goHome()">Home</button>
+  </div>
+</header>
+
+<!-- HOME SCREEN -->
+<div id="screen-home" class="screen active">
+  <div class="hero-banner">
+    <h1>CRYSTAL MINER</h1>
+    <p>Mine soft rock, unlock Crystal Gates, power circuit plates, and outsmart Clockwork Turrets.</p>
+
+    <div class="pill-row">
+      <button id="btn-relaxed" class="active" onclick="toggleRelaxed()">Relaxed Mode: ON</button>
+      <button id="btn-inf" onclick="toggleInfinite()">Infinite Moves: OFF</button>
+    </div>
+
+    <div class="wardrobe-box">
+      <div class="char-preview">
+        <span id="p1-icon-preview"></span>
+        <label><strong>Player 1:</strong> <select id="p1-select"></select></label>
+      </div>
+      <div class="char-preview">
+        <span id="p2-icon-preview"></span>
+        <label><strong>Player 2:</strong> <select id="p2-select"></select></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div>
+        <h3>Solo Campaign</h3>
+        <p>12 handcrafted subterranean stages with escalating mechanics and smart hints.</p>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="startCampaign(0, 'solo')">Play Level 1</button>
+        <button onclick="openLevelSelect()">Level Select</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>2-Player Co-op</h3>
+        <p>Share one cavern grid (WASD & Arrow Keys). Hold Power Plates for each other and escape together.</p>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="startCampaign(0, 'coop')">Start Co-op</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Best-of-3 Race</h3>
+        <p>Split-screen head-to-head puzzle race! First player to win 2 rounds takes the crown.</p>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="startTournament()">Start Tournament</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Builder & Gallery</h3>
+        <p>Design custom puzzles, configure resource gates, share room codes, and browse saved levels.</p>
+      </div>
+      <div class="btn-row">
+        <button onclick="openBuilder()">Level Builder</button>
+        <button onclick="openGallery()">Gallery</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h3>Join Room / Share Code</h3>
+    <div class="btn-row">
+      <input type="text" id="home-code-input" placeholder="Paste a hosted room or level code here..." style="flex:1; min-width:220px;">
+      <button class="primary" onclick="importCodeFrom('home-code-input')">Load Stage</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL SELECT -->
+<div id="screen-levels" class="screen">
+  <h2>Campaign Level Select</h2>
+  <div id="campaign-grid" class="card-grid"></div>
+</div>
+
+<!-- GAMEPLAY SCREEN -->
+<div id="screen-game" class="screen">
+  <div class="hud">
+    <div class="hud-stats">
+      <span id="hud-stage" class="stat-pill">Stage 1</span>
+      <span id="hud-moves" class="stat-pill">Moves: 25</span>
+      <span id="hud-gems" class="stat-pill">Gems: 0</span>
+      <span id="hud-score" class="stat-pill" style="display:none; color:var(--gold);"></span>
+    </div>
+    <div class="btn-row">
+      <button onclick="triggerHint()">Hint</button>
+      <button onclick="restartStage()">Restart</button>
+      <button onclick="hostCurrentStage()">Host Code</button>
+    </div>
+  </div>
+
+  <div id="boards-wrap" class="boards-wrap"></div>
+  <div id="status-msg" class="status-banner"></div>
+
+  <div class="mobile-pad">
+    <button onclick="handleInput(0,1,-1,0)">Up</button>
+    <button onclick="handleInput(0,1,0,-1)">Left</button>
+    <button onclick="handleInput(0,1,1,0)">Down</button>
+    <button onclick="handleInput(0,1,0,1)">Right</button>
+  </div>
+
+  <div class="legend-bar">
+    <span><strong>Controls:</strong> WASD (P1) / Arrow Keys (P1 Solo or P2 Multiplayer)</span>
+    <span>• <strong>Relaxed Mode:</strong> Basalt takes 3 hits & Turrets stop after 3 shots</span>
+  </div>
+</div>
+
+<!-- LEVEL BUILDER -->
+<div id="screen-builder" class="screen">
+  <h2>Custom Level Builder</h2>
+  <div id="brush-bar" class="toolbar"></div>
+  <div class="toolbar">
+    <button onclick="builderFillBorder()">Fill Border</button>
+    <button onclick="builderClear()">Clear Grid</button>
+    <input type="text" id="b-title" placeholder="Level Title" value="My Custom Cavern">
+    <input type="text" id="b-author" placeholder="Creator Name" value="Player" style="width:130px;">
+    <label>Custom Gate Gems: <input type="number" id="b-gate-req" value="3" min="1" max="20" style="width:65px;"></label>
+    <label>Moves: <input type="number" id="b-moves" value="30" min="5" max="99" style="width:65px;"></label>
+  </div>
+  <div class="toolbar">
+    <button class="primary" onclick="builderPlayTest()">Play Test</button>
+    <button class="success" onclick="builderPublish()">Publish to Gallery</button>
+  </div>
+  <div id="builder-canvas" class="grid" style="grid-template-columns: repeat(8, 50px); width: fit-content; margin: 12px auto;"></div>
+  <div id="builder-status" class="status-banner"></div>
+</div>
+
+<!-- GALLERY -->
+<div id="screen-gallery" class="screen">
+  <h2>Community & Saved Gallery</h2>
+  <div class="toolbar">
+    <button id="tab-all" class="active" onclick="renderGallery('all')">All Stages</button>
+    <button id="tab-featured" onclick="renderGallery('featured')">Featured</button>
+    <button id="tab-mine" onclick="renderGallery('mine')">My Published</button>
+    <input type="text" id="gallery-code-input" placeholder="Paste share code..." style="flex:1; min-width:200px;">
+    <button class="primary" onclick="importCodeFrom('gallery-code-input')">Import Code</button>
+  </div>
+  <div id="gallery-grid" class="card-grid"></div>
+</div>
+
+<script>
+const SVG = {
+  crystal: `<svg width="32" height="32" viewBox="0 0 16 16"><polygon points="8,1 13,5 11,14 5,14 3,5" fill="#38bdf8"/><polygon points="8,1 13,5 8,7 3,5" fill="#bae6fd"/><polygon points="8,7 11,14 5,14" fill="#0284c7"/></svg>`,
+  exit: `<svg width="34" height="34" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="#10b981"/><rect x="4" y="4" width="8" height="8" rx="1" fill="#064e3b"/><circle cx="8" cy="8" r="2.5" fill="#6ee7b7"/></svg>`,
+  gate: `<svg width="32" height="32" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" rx="1" fill="#2563eb"/><rect x="4" y="3" width="2" height="10" fill="#93c5fd"/><rect x="10" y="3" width="2" height="10" fill="#93c5fd"/><circle cx="8" cy="8" r="2" fill="#38bdf8"/></svg>`,
+  cgate: `<svg width="32" height="32" viewBox="0 0 16 16"><rect x="2" y="1" width="12" height="14" rx="1" fill="#7e22ce"/><rect x="4" y="3" width="2" height="10" fill="#d8b4fe"/><rect x="10" y="3" width="2" height="10" fill="#d8b4fe"/><polygon points="8,5 10,8 8,11 6,8" fill="#fbbf24"/></svg>`,
+  basalt: `<svg width="34" height="34" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="#374151"/><path d="M3 4L7 7L5 12M11 3L9 8L13 12" stroke="#111827" stroke-width="1.5" fill="none"/></svg>`,
+  bomb: `<svg width="32" height="32" viewBox="0 0 16 16"><circle cx="8" cy="9" r="5" fill="#ef4444"/><rect x="7" y="2" width="2" height="3" fill="#fbbf24"/><circle cx="10" cy="2" r="1.5" fill="#fde047"/></svg>`,
+  plate: `<svg width="32" height="32" viewBox="0 0 16 16"><rect x="3" y="4" width="10" height="8" rx="1" fill="#64748b"/><rect x="5" y="6" width="6" height="4" fill="#f43f5e"/></svg>`,
+  door: `<svg width="32" height="32" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="#991b1b"/><line x1="2" y1="8" x2="14" y2="8" stroke="#fca5a5" stroke-width="2"/></svg>`,
+  lava: `<svg width="34" height="34" viewBox="0 0 16 16"><path d="M1 10 Q4 6 8 10 T15 10 L15 15 L1 15 Z" fill="#fb923c"/><circle cx="5" cy="5" r="1.5" fill="#fde047"/></svg>`,
+  turret: (dir) => {
+    const rot = [0, 90, 180, 270][dir || 0];
+    return `<svg width="34" height="34" viewBox="0 0 16 16" style="transform:rotate(${rot}deg)"><circle cx="8" cy="9" r="5" fill="#94a3b8"/><rect x="6.5" y="1" width="3" height="7" fill="#f43f5e"/><circle cx="8" cy="9" r="2" fill="#1e293b"/></svg>`;
+  }
+};
+
+function makeHeroSvg(bodyColor, visorColor, crestColor) {
+  return `<svg width="34" height="34" viewBox="0 0 16 16">
+    <rect x="4" y="2" width="8" height="3" rx="1" fill="${crestColor}"/>
+    <rect x="3" y="4" width="10" height="6" rx="2" fill="${bodyColor}"/>
+    <rect x="5" y="6" width="6" height="2" fill="${visorColor}"/>
+    <rect x="4" y="10" width="8" height="4" rx="1" fill="${bodyColor}"/>
+    <rect x="4" y="14" width="3" height="2" fill="#334155"/>
+    <rect x="9" y="14" width="3" height="2" fill="#334155"/>
+  </svg>`;
+}
+
+const HEROES = [
+  { id: 'miner', name: 'Cave Miner', svg: makeHeroSvg('#3b82f6', '#fef08a', '#fbbf24') },
+  { id: 'knight', name: 'Crystal Knight', svg: makeHeroSvg('#38bdf8', '#ffffff', '#e0f2fe') },
+  { id: 'wizard', name: 'Gem Wizard', svg: makeHeroSvg('#8b5cf6', '#fde047', '#c084fc') },
+  { id: 'bot', name: 'Clockwork Bot', svg: makeHeroSvg('#94a3b8', '#34d399', '#f59e0b') },
+  { id: 'ninja', name: 'Shadow Ninja', svg: makeHeroSvg('#1e293b', '#f43f5e', '#475569') },
+  { id: 'golem', name: 'Magma Golem', svg: makeHeroSvg('#dc2626', '#fde047', '#fb923c') },
+  { id: 'ranger', name: 'Emerald Ranger', svg: makeHeroSvg('#10b981', '#ecfdf5', '#047857') },
+  { id: 'astro', name: 'Void Explorer', svg: makeHeroSvg('#f8fafc', '#38bdf8', '#94a3b8') }
+];
+
+const audio = { sfx: true, bgm: false, ctx: null, timer: null };
+function playSfx(freq, type = 'triangle', dur = 0.09, slide = 0) {
+  if (!audio.sfx) return;
+  try {
+    if (!audio.ctx) audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audio.ctx.currentTime;
+    const osc = audio.ctx.createOscillator();
+    const gain = audio.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(audio.ctx.destination);
+    osc.start(now); osc.stop(now + dur);
+  } catch (e) {}
+}
+function toggleAudio(kind) {
+  audio[kind] = !audio[kind];
+  document.getElementById('btn-' + kind).textContent =
+    kind === 'sfx' ? `SFX: ${audio.sfx ? 'ON' : 'OFF'}` : `Music: ${audio.bgm ? 'ON' : 'OFF'}`;
+  if (kind === 'bgm') {
+    if (audio.bgm) {
+      const scale = [261.6, 329.6, 392.0, 523.2, 392.0, 329.6];
+      let step = 0;
+      audio.timer = setInterval(() => {
+        if (audio.sfx) playSfx(scale[step++ % scale.length], 'sine', 0.22);
+      }, 460);
+    } else {
+      clearInterval(audio.timer);
+    }
+  }
+}
+
+const CAMPAIGN = [
+  { name: "1. First Spark", author: "Official", moves: 18, customReq: 3, grid: [
+    "########",
+    "#1..C..#",
+    "#..dd..#",
+    "#..G...#",
+    "#..2..X#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "2. Soft Excavation", author: "Official", moves: 22, customReq: 3, grid: [
+    "########",
+    "#1dC#..#",
+    "#dd.#.X#",
+    "#2d.G..#",
+    "#..C#..#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "3. Circuit Bridge", author: "Official", moves: 25, customReq: 3, grid: [
+    "########",
+    "#1.C..D#",
+    "#..##.X#",
+    "#2.P..##",
+    "#..C...#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "4. Core Detonation", author: "Official", moves: 26, customReq: 3, grid: [
+    "########",
+    "#1..T.B#",
+    "#..##.B#",
+    "#2.C..X#",
+    "#..G...#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "5. Magma Crossing", author: "Official", moves: 28, customReq: 3, grid: [
+    "########",
+    "#1.L.C.#",
+    "#..L.d.#",
+    "#2.C.G.#",
+    "#..L..X#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "6. Clockwork Watch", author: "Official", moves: 30, customReq: 3, grid: [
+    "########",
+    "#1..C.S#",
+    "#..d...#",
+    "#2..G.X#",
+    "#..L...#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "7. Grand Vault", author: "Official", moves: 34, customReq: 4, grid: [
+    "########",
+    "#1C.d.C#",
+    "###.###.",
+    "#2..K.X#",
+    "#C..d.C#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "8. Blast & Wire", author: "Official", moves: 36, customReq: 3, grid: [
+    "########",
+    "#1.T.B.#",
+    "#.####D#",
+    "#2.P..X#",
+    "#..C..C#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "9. Twin Sentinels", author: "Official", moves: 38, customReq: 3, grid: [
+    "########",
+    "#1.S..C#",
+    "#..d...#",
+    "#2..G.X#",
+    "#C..S..#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "10. Basalt Fortress", author: "Official", moves: 42, customReq: 4, grid: [
+    "########",
+    "#1C.B.C#",
+    "#.#.B.##",
+    "#2..K.X#",
+    "#C..T.C#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "11. Magma Circuit", author: "Official", moves: 44, customReq: 4, grid: [
+    "########",
+    "#1.C.LD#",
+    "#L.##.X#",
+    "#2.P.C##",
+    "#..G..C#",
+    "########",
+    "........",
+    "........"
+  ]},
+  { name: "12. Core Sanctuary", author: "Official", moves: 48, customReq: 5, grid: [
+    "########",
+    "#1C.T.S#",
+    "#.B.B..#",
+    "#2C.K.X#",
+    "#C.P.CD#",
+    "########",
+    "........",
+    "........"
+  ]}
+];
+
+const state = {
+  relaxed: true,
+  infinite: false,
+  p1Hero: 0,
+  p2Hero: 3,
+  mode: 'solo',
+  stageIdx: 0,
+  stageObj: null,
+  boards: [],
+  tourney: { round: 1, p1Wins: 0, p2Wins: 0 }
+};
+
+function initUI() {
+  document.getElementById('header-logo').innerHTML = SVG.crystal;
+  ['p1', 'p2'].forEach((who, idx) => {
+    const sel = document.getElementById(who + '-select');
+    HEROES.forEach((h, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = h.name;
+      sel.appendChild(opt);
+    });
+    sel.value = idx === 0 ? state.p1Hero : state.p2Hero;
+    const updatePreview = () => {
+      state[who + 'Hero'] = parseInt(sel.value, 10);
+      document.getElementById(who + '-icon-preview').innerHTML = HEROES[state[who + 'Hero']].svg;
+    };
+    sel.onchange = updatePreview;
+    updatePreview();
+  });
+}
+
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+function goHome() { switchScreen('home'); }
+
+function toggleRelaxed() {
+  state.relaxed = !state.relaxed;
+  const b = document.getElementById('btn-relaxed');
+  b.textContent = `Relaxed Mode: ${state.relaxed ? 'ON' : 'OFF'}`;
+  b.classList.toggle('active', state.relaxed);
+}
+function toggleInfinite() {
+  state.infinite = !state.infinite;
+  const b = document.getElementById('btn-inf');
+  b.textContent = `Infinite Moves: ${state.infinite ? 'ON' : 'OFF'}`;
+  b.classList.toggle('active', state.infinite);
+}
+
+function createBoard(lvl, isCoop) {
+  const h = lvl.grid.length, w = lvl.grid[0].length;
+  const cells = [];
+  let p1 = { r: 1, c: 1, escaped: false }, p2 = null;
+
+  for (let r = 0; r < h; r++) {
+    const row = [];
+    for (let c = 0; c < w; c++) {
+      const ch = lvl.grid[r][c];
+      const cell = { type: 'floor', hp: 0, req: 0, dir: 2, shots: state.relaxed ? 3 : 99 };
+      if (ch === '#') cell.type = 'wall';
+      else if (ch === 'd') { cell.type = 'dirt'; cell.hp = 1; }
+      else if (ch === 'B') { cell.type = 'basalt'; cell.hp = state.relaxed ? 3 : 10; }
+      else if (ch === 'C') cell.type = 'crystal';
+      else if (ch === 'G') { cell.type = 'gate'; cell.req = 2; }
+      else if (ch === 'K') { cell.type = 'cgate'; cell.req = lvl.customReq || 3; }
+      else if (ch === 'X') cell.type = 'exit';
+      else if (ch === 'P') cell.type = 'plate';
+      else if (ch === 'D') cell.type = 'door';
+      else if (ch === 'T') cell.type = 'bomb';
+      else if (ch === 'L') cell.type = 'lava';
+      else if (ch === 'S') cell.type = 'turret';
+      else if (ch === '1') p1 = { r, c, escaped: false };
+      else if (ch === '2' && isCoop) p2 = { r, c, escaped: false };
+      row.push(cell);
+    }
+    cells.push(row);
+  }
+  if (isCoop && !p2) {
+    p2 = { r: p1.r, c: Math.min(w - 2, p1.c + 1), escaped: false };
+  }
+  return {
+    cells, h, w, p1, p2,
+    moves: (lvl.moves || 25) + (state.relaxed ? 10 : 0),
+    gems: 0, turn: 0, hint: null, ended: false
+  };
+}
+
+function startCampaign(idx, mode) {
+  state.mode = mode;
+  state.stageIdx = idx;
+  state.stageObj = CAMPAIGN[idx];
+  initStageBoards();
+  switchScreen('game');
+}
+
+function launchCustomStage(lvlObj, mode = 'solo') {
+  state.mode = mode;
+  state.stageIdx = -1;
+  state.stageObj = lvlObj;
+  initStageBoards();
+  switchScreen('game');
+}
+
+function startTournament() {
+  state.tourney = { round: 1, p1Wins: 0, p2Wins: 0 };
+  startCampaign(0, 'tourney');
+}
+
+function initStageBoards() {
+  document.getElementById('status-msg').textContent = '';
+  if (state.mode === 'tourney') {
+    state.boards = [createBoard(state.stageObj, false), createBoard(state.stageObj, false)];
+  } else {
+    state.boards = [createBoard(state.stageObj, state.mode === 'coop')];
+  }
+  renderGame();
+}
+
+function restartStage() { initStageBoards(); }
+
+function checkDoorPowered(b) {
+  for (let r = 0; r < b.h; r++) {
+    for (let c = 0; c < b.w; c++) {
+      if (b.cells[r][c].type === 'plate') {
+        const onP1 = !b.p1.escaped && b.p1.r === r && b.p1.c === c;
+        const onP2 = b.p2 && !b.p2.escaped && b.p2.r === r && b.p2.c === c;
+        if (onP1 || onP2) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function handleInput(bIdx, playerNum, dr, dc) {
+  const b = state.boards[bIdx];
+  if (!b || b.ended) return;
+  const actor = playerNum === 1 ? b.p1 : b.p2;
+  if (!actor || actor.escaped) return;
+
+  const nr = actor.r + dr, nc = actor.c + dc;
+  if (nr < 0 || nr >= b.h || nc < 0 || nc >= b.w) return;
+  const tile = b.cells[nr][nc];
+
+  if (tile.type === 'wall') return;
+  if (tile.type === 'door' && !checkDoorPowered(b)) {
+    setBanner('Wired Door is locked! Step on a Power Plate first.');
+    playSfx(140, 'sawtooth', 0.1);
+    return;
+  }
+  if (tile.type === 'gate' || tile.type === 'cgate') {
+    if (b.gems < tile.req) {
+      setBanner(`Need ${tile.req} crystals to unlock this gate!`);
+      playSfx(140, 'sawtooth', 0.1);
+      return;
+    }
+    tile.type = 'floor';
+    playSfx(580, 'sine', 0.14, 880);
+  }
+
+  if (tile.type === 'dirt' || tile.type === 'basalt') {
+    tile.hp--;
+    playSfx(210, 'square', 0.06, 120);
+    if (tile.hp <= 0) tile.type = 'floor';
+    advanceTurn(b, bIdx);
+    return;
+  }
+
+  if (tile.type === 'bomb') {
+    playSfx(100, 'sawtooth', 0.28, 40);
+    for (let rr = nr - 1; rr <= nr + 1; rr++) {
+      for (let cc = nc - 1; cc <= nc + 1; cc++) {
+        if (b.cells[rr] && b.cells[rr][cc] && ['dirt', 'basalt', 'bomb'].includes(b.cells[rr][cc].type)) {
+          b.cells[rr][cc].type = 'floor';
+        }
+      }
+    }
+    advanceTurn(b, bIdx);
+    return;
+  }
+
+  actor.r = nr; actor.c = nc;
+  b.hint = null;
+
+  if (tile.type === 'crystal') {
+    b.gems++;
+    tile.type = 'floor';
+    playSfx(740, 'sine', 0.11, 1040);
+  } else if (tile.type === 'plate') {
+    playSfx(480, 'triangle', 0.08);
+  } else if (tile.type === 'lava') {
+    b.ended = true;
+    playSfx(110, 'sawtooth', 0.3, 50);
+    setBanner('Fell into magma! Click Restart to try again.');
+  } else if (tile.type === 'exit') {
+    playSfx(523, 'triangle', 0.25, 1046);
+    if (state.mode === 'coop') {
+      actor.escaped = true;
+      if (b.p1.escaped && b.p2.escaped) completeStage(bIdx);
+      else setBanner('One hero reached the exit! Guide the second hero to finish.');
+    } else {
+      completeStage(bIdx);
+    }
+  } else {
+    playSfx(310, 'triangle', 0.04);
+  }
+
+  advanceTurn(b, bIdx);
+}
+
+function advanceTurn(b, bIdx) {
+  if (!state.infinite && !b.ended) {
+    b.moves--;
+    if (b.moves <= 0) {
+      b.ended = true;
+      setBanner('Out of moves! Click Restart or enable Infinite Moves.');
+    }
+  }
+
+  b.turn++;
+  if (!b.ended && b.turn % 2 === 0) {
+    const dirs = [[-1,0],[0,1],[1,0],[0,-1]];
+    for (let r = 0; r < b.h; r++) {
+      for (let c = 0; c < b.w; c++) {
+        const cell = b.cells[r][c];
+        if (cell.type === 'turret' && cell.shots > 0) {
+          cell.dir = (cell.dir + 1) % 4;
+          cell.shots--;
+          playSfx(420, 'sawtooth', 0.07, 180);
+          const [dr, dc] = dirs[cell.dir];
+          let sr = r + dr, sc = c + dc;
+          while (sr >= 0 && sr < b.h && sc >= 0 && sc < b.w) {
+            if (['wall', 'dirt', 'basalt'].includes(b.cells[sr][sc].type)) break;
+            const hitP1 = !b.p1.escaped && b.p1.r === sr && b.p1.c === sc;
+            const hitP2 = b.p2 && !b.p2.escaped && b.p2.r === sr && b.p2.c === sc;
+            if (hitP1 || hitP2) {
+              b.ended = true;
+              setBanner('Hit by a Clockwork Turret beam! Click Restart.');
+            }
+            sr += dr; sc += dc;
+          }
+        }
+      }
+    }
+  }
+  renderGame();
+}
+
+function completeStage(winnerIdx) {
+  state.boards.forEach(x => x.ended = true);
+  if (state.mode === 'tourney') {
+    if (winnerIdx === 0) state.tourney.p1Wins++; else state.tourney.p2Wins++;
+    if (state.tourney.p1Wins >= 2 || state.tourney.p2Wins >= 2) {
+      const champ = state.tourney.p1Wins >= 2 ? 'Player 1' : 'Player 2';
+      setBanner(`TOURNAMENT CHAMPION: ${champ}!`);
+    } else {
+      state.tourney.round++;
+      setBanner(`Player ${winnerIdx + 1} wins Round! Next round starting...`);
+      setTimeout(() => {
+        state.stageIdx = (state.stageIdx + 1) % CAMPAIGN.length;
+        state.stageObj = CAMPAIGN[state.stageIdx];
+        initStageBoards();
+      }, 1400);
+    }
+  } else {
+    setBanner('Stage Cleared!');
+    if (state.stageIdx >= 0 && state.stageIdx + 1 < CAMPAIGN.length) {
+      setTimeout(() => startCampaign(state.stageIdx + 1, state.mode), 1100);
+    }
+  }
+  renderGame();
+}
+
+function triggerHint() {
+  const b = state.boards[0];
+  let best = null;
+  for (let r = 0; r < b.h; r++) {
+    for (let c = 0; c < b.w; c++) {
+      if (b.cells[r][c].type === 'crystal') { best = { r, c, msg: 'Collect the highlighted Crystal first!' }; break; }
+    }
+    if (best) break;
+  }
+  if (!best) {
+    for (let r = 0; r < b.h; r++) {
+      for (let c = 0; c < b.w; c++) {
+        if (b.cells[r][c].type === 'exit') best = { r, c, msg: 'Path is clear—head for the Exit Portal!' };
+      }
+    }
+  }
+  if (best) {
+    b.hint = { r: best.r, c: best.c };
+    setBanner('Hint: ' + best.msg);
+    renderGame();
+  }
+}
+
+function setBanner(txt) { document.getElementById('status-msg').textContent = txt; }
+
+function renderGame() {
+  const b0 = state.boards[0];
+  document.getElementById('hud-stage').textContent = state.stageObj.name;
+  document.getElementById('hud-moves').textContent = `Moves: ${state.infinite ? 'INF' : b0.moves}`;
+  document.getElementById('hud-gems').textContent = `Gems: ${b0.gems}`;
+
+  const scoreEl = document.getElementById('hud-score');
+  if (state.mode === 'tourney') {
+    scoreEl.style.display = 'inline-block';
+    scoreEl.textContent = `Round ${state.tourney.round} | P1: ${state.tourney.p1Wins} — P2: ${state.tourney.p2Wins}`;
+  } else {
+    scoreEl.style.display = 'none';
+  }
+
+  const wrap = document.getElementById('boards-wrap');
+  wrap.innerHTML = '';
+
+  state.boards.forEach((b, idx) => {
+    const col = document.createElement('div');
+    col.className = 'board-col';
+    if (state.mode === 'tourney') {
+      const lbl = document.createElement('div');
+      lbl.className = 'board-label';
+      lbl.textContent = idx === 0 ? 'Player 1 (WASD)' : 'Player 2 (Arrow Keys)';
+      col.appendChild(lbl);
+    }
+
+    const powered = checkDoorPowered(b);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    grid.style.gridTemplateColumns = `repeat(${b.w}, 50px)`;
+
+    for (let r = 0; r < b.h; r++) {
+      for (let c = 0; c < b.w; c++) {
+        const tile = b.cells[r][c];
+        const cell = document.createElement('div');
+        cell.className = `cell ${tile.type}` + (tile.type === 'door' && powered ? ' open' : '');
+        if (state.mode === 'solo') cell.classList.add('clickable');
+        if (b.hint && b.hint.r === r && b.hint.c === c) cell.classList.add('hint');
+
+        const isP1 = !b.p1.escaped && b.p1.r === r && b.p1.c === c;
+        const isP2 = b.p2 && !b.p2.escaped && b.p2.r === r && b.p2.c === c;
+
+        if (isP1) cell.innerHTML = HEROES[idx === 1 ? state.p2Hero : state.p1Hero].svg;
+        else if (isP2) cell.innerHTML = HEROES[state.p2Hero].svg;
+        else if (tile.type === 'crystal') cell.innerHTML = SVG.crystal;
+        else if (tile.type === 'exit') cell.innerHTML = SVG.exit;
+        else if (tile.type === 'gate') cell.innerHTML = SVG.gate + `<span class="cell-tag">${tile.req}</span>`;
+        else if (tile.type === 'cgate') cell.innerHTML = SVG.cgate + `<span class="cell-tag">${tile.req}</span>`;
+        else if (tile.type === 'basalt') cell.innerHTML = SVG.basalt + `<span class="cell-tag">${tile.hp}</span>`;
+        else if (tile.type === 'bomb') cell.innerHTML = SVG.bomb;
+        else if (tile.type === 'plate') cell.innerHTML = SVG.plate;
+        else if (tile.type === 'door') cell.innerHTML = SVG.door;
+        else if (tile.type === 'lava') cell.innerHTML = SVG.lava;
+        else if (tile.type === 'turret') cell.innerHTML = SVG.turret(tile.dir) + (state.relaxed ? `<span class="cell-tag">${tile.shots}</span>` : '');
+
+        if (state.mode === 'solo') {
+          cell.onclick = () => {
+            const dr = Math.sign(r - b.p1.r), dc = Math.sign(c - b.p1.c);
+            if (Math.abs(r - b.p1.r) + Math.abs(c - b.p1.c) === 1) handleInput(0, 1, dr, dc);
+          };
+        }
+        grid.appendChild(cell);
+      }
+    }
+    col.appendChild(grid);
+    wrap.appendChild(col);
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!document.getElementById('screen-game').classList.contains('active')) return;
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+
+  if (k === 'w') handleInput(0, 1, -1, 0);
+  if (k === 's') handleInput(0, 1, 1, 0);
+  if (k === 'a') handleInput(0, 1, 0, -1);
+  if (k === 'd') handleInput(0, 1, 0, 1);
+
+  if (state.mode === 'solo') {
+    if (k === 'arrowup') handleInput(0, 1, -1, 0);
+    if (k === 'arrowdown') handleInput(0, 1, 1, 0);
+    if (k === 'arrowleft') handleInput(0, 1, 0, -1);
+    if (k === 'arrowright') handleInput(0, 1, 0, 1);
+  } else if (state.mode === 'coop') {
+    if (k === 'arrowup') handleInput(0, 2, -1, 0);
+    if (k === 'arrowdown') handleInput(0, 2, 1, 0);
+    if (k === 'arrowleft') handleInput(0, 2, 0, -1);
+    if (k === 'arrowright') handleInput(0, 2, 0, 1);
+  } else if (state.mode === 'tourney') {
+    if (k === 'arrowup') handleInput(1, 1, -1, 0);
+    if (k === 'arrowdown') handleInput(1, 1, 1, 0);
+    if (k === 'arrowleft') handleInput(1, 1, 0, -1);
+    if (k === 'arrowright') handleInput(1, 1, 0, 1);
+  }
+});
+
+function openLevelSelect() {
+  const box = document.getElementById('campaign-grid');
+  box.innerHTML = '';
+  CAMPAIGN.forEach((lvl, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div><h3>${lvl.name}</h3><p>Par Moves: ${lvl.moves}</p></div>`;
+    const btn = document.createElement('button');
+    btn.className = 'primary'; btn.textContent = 'Play Stage';
+    btn.onclick = () => startCampaign(i, 'solo');
+    card.appendChild(btn);
+    box.appendChild(card);
+  });
+  switchScreen('levels');
+}
+
+let bGrid = Array.from({ length: 8 }, () => Array(8).fill('.'));
+let activeBrush = '#';
+const TOOLS = [
+  { ch: '.', label: 'Floor' }, { ch: '#', label: 'Wall' }, { ch: 'd', label: 'Soft Dirt' },
+  { ch: 'B', label: 'Basalt' }, { ch: 'C', label: 'Crystal' }, { ch: 'G', label: 'Gate (2)' },
+  { ch: 'K', label: 'Custom Gate' }, { ch: 'P', label: 'Power Plate' }, { ch: 'D', label: 'Wired Door' },
+  { ch: 'T', label: 'Core Bomb' }, { ch: 'S', label: 'Turret' }, { ch: 'L', label: 'Magma' },
+  { ch: '1', label: 'P1 Start' }, { ch: '2', label: 'P2 Start' }, { ch: 'X', label: 'Exit' }
+];
+
+function openBuilder() {
+  const bar = document.getElementById('brush-bar');
+  bar.innerHTML = '';
+  TOOLS.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t.label;
+    if (t.ch === activeBrush) b.classList.add('active');
+    b.onclick = () => { activeBrush = t.ch; openBuilder(); };
+    bar.appendChild(b);
+  });
+  renderBuilder();
+  switchScreen('builder');
+}
+
+function renderBuilder() {
+  const el = document.getElementById('builder-canvas');
+  el.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const ch = bGrid[r][c];
+      const cell = document.createElement('div');
+      cell.className = 'cell clickable' + (ch === '#' ? ' wall' : ch === 'd' ? ' dirt' : ch === 'L' ? ' lava' : ch === 'X' ? ' exit' : '');
+      cell.style.fontSize = '0.85rem'; cell.style.fontWeight = '800';
+      cell.textContent = ch === '.' ? '' : ch;
+      cell.onclick = () => { bGrid[r][c] = activeBrush; renderBuilder(); };
+      el.appendChild(cell);
+    }
+  }
+}
+
+function builderClear() {
+  bGrid = Array.from({ length: 8 }, () => Array(8).fill('.'));
+  renderBuilder();
+}
+function builderFillBorder() {
+  for (let i = 0; i < 8; i++) {
+    bGrid[0][i] = '#'; bGrid[7][i] = '#';
+    bGrid[i][0] = '#'; bGrid[i][7] = '#';
+  }
+  renderBuilder();
+}
+
+function packBuilderLevel() {
+  return {
+    name: document.getElementById('b-title').value.trim() || 'Custom Cavern',
+    author: document.getElementById('b-author').value.trim() || 'Miner',
+    moves: parseInt(document.getElementById('b-moves').value, 10) || 30,
+    customReq: parseInt(document.getElementById('b-gate-req').value, 10) || 3,
+    grid: bGrid.map(r => r.join(''))
+  };
+}
+
+function builderPlayTest() { launchCustomStage(packBuilderLevel(), 'solo'); }
+
+function builderPublish() {
+  const lvl = packBuilderLevel();
+  const mine = JSON.parse(localStorage.getItem('crystal_miner_published') || '[]');
+  mine.push(lvl);
+  localStorage.setItem('crystal_miner_published', JSON.stringify(mine));
+  document.getElementById('builder-status').textContent = 'Published to your Gallery!';
+}
+
+function openGallery() {
+  renderGallery('all');
+  switchScreen('gallery');
+}
+
+function renderGallery(filter) {
+  ['all', 'featured', 'mine'].forEach(t => document.getElementById('tab-' + t).classList.toggle('active', t === filter));
+  const mine = JSON.parse(localStorage.getItem('crystal_miner_published') || '[]');
+  let list = [];
+  if (filter === 'featured') list = CAMPAIGN.slice(0, 6);
+  else if (filter === 'mine') list = mine;
+  else list = [...mine, ...CAMPAIGN.slice(0, 6)];
+
+  const grid = document.getElementById('gallery-grid');
+  grid.innerHTML = '';
+  if (!list.length) {
+    grid.innerHTML = '<p style="color:var(--muted);">No custom stages published yet. Build one in the Level Builder!</p>';
+    return;
+  }
+
+  list.forEach(lvl => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div><h3>${lvl.name}</h3><p>By ${lvl.author || 'Creator'} • Moves: ${lvl.moves}</p></div>`;
+    const row = document.createElement('div');
+    row.className = 'btn-row';
+
+    const playBtn = document.createElement('button');
+    playBtn.className = 'primary'; playBtn.textContent = 'Play';
+    playBtn.onclick = () => launchCustomStage(lvl, 'solo');
+
+    const copyBtn = document.createElement('button');
+    copyBtn.textContent = 'Copy Code';
+    copyBtn.onclick = () => {
+      navigator.clipboard?.writeText(btoa(JSON.stringify(lvl)));
+      alert('Share code copied to clipboard!');
+    };
+
+    row.append(playBtn, copyBtn);
+    card.appendChild(row);
+    grid.appendChild(card);
+  });
+}
+
+function hostCurrentStage() {
+  const code = btoa(JSON.stringify(state.stageObj));
+  navigator.clipboard?.writeText(code);
+  setBanner('Room / Level Code copied to clipboard! Send it to a friend to join.');
+}
+
+function importCodeFrom(inputId) {
+  try {
+    const raw = document.getElementById(inputId).value.trim();
+    const parsed = JSON.parse(atob(raw));
+    if (parsed && Array.isArray(parsed.grid)) {
+      launchCustomStage(parsed, 'solo');
+    } else {
+      alert('Invalid level code format.');
+    }
+  } catch (e) {
+    alert('Could not read that share code. Please check that the full code was pasted.');
+  }
+}
+
+initUI();
+</script>
+</body>
+</html>
